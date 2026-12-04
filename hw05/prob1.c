@@ -24,13 +24,14 @@
 #define BUFSZ (128)
 typedef long long LL;
 
+/* edge e goes from vertex u to vertex v with weight w */
 typedef struct graph Graph;
 struct graph
 {
-    int *head;
-    int *to;
-    LL *weight;
-    int *next;
+    int *head;  // head[u] = e
+    int *to;    // to[e] = v
+    LL *weight; // weight[e] = w
+    int *next;  // next[e] =
 };
 
 /**
@@ -117,17 +118,124 @@ PriorityQueue *pq_create(int capacity)
     retp = (PriorityQueue *)calloc(1, sizeof(PriorityQueue));
     assert(retp);
     retp->capacity = capacity;
-    retp->data = (int *)calloc(capacity, sizeof(Node));
+    retp->data = (Node *)calloc(capacity, sizeof(Node));
     assert(retp->data);
     return retp;
 }
 
+/**
+ * @brief Release allocated memory
+ * @param[in] obj Pointer to the object
+ * @return None
+ */
 void pq_destroy(PriorityQueue *obj)
 {
     if (!obj)
         return;
     free(obj->data);
     free(obj);
+}
+
+int is_better(Node *a, Node *b)
+{
+    return ((a->dist < b->dist) || (a->dist == b->dist && a->edges < b->edges));
+}
+
+void swap(Node *a, Node *b)
+{
+    if (!a || !b)
+    {
+        err(("Null pointer\n"));
+        return;
+    }
+    Node tmp = *a;
+    *a = *b;
+    *b = tmp;
+}
+
+static void sift_up(PriorityQueue *obj, int idx)
+{
+    if (!obj)
+    {
+        err(("Null pointer\n"));
+        return;
+    }
+
+    int parent = (idx - 1) / 2;
+    if (idx > 0 && is_better(obj->data + idx, obj->data + parent))
+    {
+        swap(obj->data + idx, obj->data + parent);
+        sift_up(obj, parent);
+    }
+}
+
+static void sift_down(PriorityQueue *obj, int idx)
+{
+    if (!obj)
+    {
+        err(("Null pointer\n"));
+        return;
+    }
+
+    int parent = idx;
+    int left = 2 * idx + 1;
+    int right = 2 * idx + 2;
+
+    if (left < obj->size && is_better(obj->data + left, obj->data + parent))
+    {
+        parent = left;
+    }
+
+    if (right < obj->size && is_better(obj->data + right, obj->data + parent))
+    {
+        parent = right;
+    }
+
+    if (parent != idx)
+    {
+        swap(obj->data + idx, obj->data + parent);
+        sift_down(obj, parent);
+    }
+}
+
+void pq_push(PriorityQueue *obj, Node *node)
+{
+    if (!obj || !node)
+    {
+        err(("Null pointer\n"));
+        return;
+    }
+
+    obj->data[obj->size] = *node;
+    sift_up(obj, obj->size);
+    ++obj->size;
+}
+
+/**
+ * @brief Pop from a min-heap
+ * @param[in] obj Pointer to the object
+ * @param[out] ret The top node
+ * @return 0 if failure; nonzero if success
+ */
+int pq_pop(PriorityQueue *obj, Node *ret)
+{
+    if (!obj || !ret)
+    {
+        err(("Null pointer\n"));
+        return;
+    }
+
+    if (obj->size == 0)
+    {
+        return 0;
+    }
+
+    *ret = obj->data[0];
+    obj->data[0] = obj->data[--obj->size];
+    if (obj->size > 0)
+        sift_down(obj, 0);
+
+    return 1;
 }
 
 /**
