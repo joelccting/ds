@@ -2,6 +2,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <assert.h>
+#include <limits.h>
 
 #if defined(DEBUG)
 #define dbg(x)                     \
@@ -25,14 +26,13 @@
 typedef long long LL;
 
 /* edge e goes from vertex u to vertex v with weight w */
-typedef struct graph Graph;
-struct graph
+typedef struct
 {
     int *head;  // head[u] = e
     int *to;    // to[e] = v
     LL *weight; // weight[e] = w
     int *next;  // next[e] =
-};
+} Graph;
 
 /**
  * @brief Create graph object
@@ -91,21 +91,19 @@ void graph_add_edge(Graph *obj, int from, int to, int dist, int edge)
     obj->weight[edge] = dist;
 }
 
-typedef struct node Node;
-struct node
+typedef struct
 {
     LL dist;
     int edges;
     int u;
-};
+} Node;
 
-typedef struct priority_queue PriorityQueue;
-struct priority_queue
+typedef struct priority_queue
 {
     int size;
     int capacity;
     Node *data;
-};
+} PriorityQueue;
 
 /**
  * @brief Create a priority queue
@@ -134,6 +132,22 @@ void pq_destroy(PriorityQueue *obj)
         return;
     free(obj->data);
     free(obj);
+}
+
+/**
+ * @brief Reset priority queue
+ * @param[in] obj Pointer to the object
+ * @return None
+ */
+void pq_reset(PriorityQueue *obj)
+{
+    if (!obj)
+    {
+        err(("Null pointer\n"));
+        return;
+    }
+
+    obj->size = 0;
 }
 
 int is_better(Node *a, Node *b)
@@ -222,7 +236,7 @@ int pq_pop(PriorityQueue *obj, Node *ret)
     if (!obj || !ret)
     {
         err(("Null pointer\n"));
-        return;
+        return 0;
     }
 
     if (obj->size == 0)
@@ -282,6 +296,177 @@ int parse_query(char *buf, int *start, int *via, int *dest)
     return retval;
 }
 
+typedef struct
+{
+    int capacity;
+    LL *dist;
+    int *edges;
+    int *next_node;
+} Dijkstra;
+
+void dijkstra_reset(Dijkstra *obj)
+{
+    for (int i = 0; i < obj->capacity; ++i)
+    {
+        obj->dist[i] = LLONG_MAX;
+        obj->edges[i] = INT_MAX;
+        obj->next_node[i] = INT_MAX;
+    }
+}
+
+void dijkstra_init(Dijkstra *obj, int dest)
+{
+    if (!obj)
+    {
+        err(("Null pointer\n"));
+        return;
+    }
+
+    if (dest >= obj->capacity)
+    {
+        err(("Wrong dest %d", dest));
+        return;
+    }
+
+    obj->dist[dest] = 0;
+    obj->edges[dest] = 0;
+    obj->next_node[dest] = dest;
+}
+
+Dijkstra *dijkstra_create(int capacity)
+{
+    Dijkstra *retp = (Dijkstra *)calloc(1, sizeof(Dijkstra));
+    assert(retp);
+    retp->capacity = capacity;
+    retp->dist = (LL *)calloc(capacity, sizeof(LL));
+    assert(retp->dist);
+    retp->edges = (int *)calloc(capacity, sizeof(int));
+    assert(retp->edges);
+    retp->next_node = (int *)calloc(capacity, sizeof(int));
+    assert(retp->next_node);
+    return retp;
+}
+
+void dijkstra_destroy(Dijkstra *obj)
+{
+    if (!obj)
+    {
+        err(("Null pointer\n"));
+        return;
+    }
+
+    free(obj->dist);
+    free(obj->edges);
+    free(obj->next_node);
+    free(obj);
+}
+
+void dijkstra(Dijkstra *obj, PriorityQueue *pq, Graph *g, int start, int dest)
+{
+    dijkstra_init(obj, dest);
+    Node n = {0, 0, dest}, curr;
+    pq_push(pq, &n);
+    while (pq_pop(pq, &curr))
+    {
+        if (obj->dist[curr.u] < curr.dist || obj->edges[curr.u] < curr.edges)
+            continue;
+
+        if (curr.u == start)
+            break;
+
+        for (int e = g->head[curr.u]; e != -1; e = g->next[e])
+        {
+            int v = g->to[e];
+            LL new_dist = obj->dist[curr.u] + g->weight[e];
+            int new_edges = obj->edges[curr.u] + 1;
+
+            if (new_dist < obj->dist[v])
+            {
+                n.dist = obj->dist[v] = new_dist;
+                n.edges = obj->edges[v] = new_edges;
+                obj->next_node[v] = curr.u;
+                n.u = v;
+                pq_push(pq, &n);
+            }
+            else if (new_dist == obj->dist[v] && new_edges < obj->edges[v])
+            {
+                n.dist = new_dist;
+                n.edges = obj->edges[v] = new_edges;
+                obj->next_node[v] = curr.u;
+                n.u = v;
+                pq_push(pq, &n);
+            }
+            else if (new_dist == obj->dist[v] && new_edges == obj->edges[v] && curr.u < obj->next_node[v])
+            {
+                obj->next_node[v] = curr.u;
+            }
+        }
+    }
+}
+
+void dijkstra_print(Dijkstra *obj, int start, int dest)
+{
+    if (!obj)
+    {
+        err(("Null pointer\n"));
+        return;
+    }
+
+    if (obj->dist[start] == LLONG_MAX)
+    {
+        printf("No Path\n");
+    }
+    else
+    {
+        printf("Shortest Path:\n%d", start);
+        int curr = start;
+        while (curr != dest)
+        {
+            curr = obj->next_node[curr];
+            printf(" -> %d", curr);
+        }
+
+        printf("\nTotal Distance: %lld\n", obj->dist[start]);
+    }
+}
+
+void dijkstra_print2(Dijkstra *obj, Dijkstra *obj2, int start, int via, int dest)
+{
+    if (!obj || !obj2)
+    {
+        err(("Null pointer\n"));
+        return;
+    }
+
+    if (obj->dist[start] == LLONG_MAX || obj2->dist[via] == LLONG_MAX)
+    {
+        printf("No Path\n");
+    }
+    else
+    {
+        printf("Shortest Path:\n%d", start);
+        int curr = start;
+        while (curr != via)
+        {
+            curr = obj->next_node[curr];
+            printf(" -> %d", curr);
+        }
+
+        if (curr != dest)
+        {
+            curr = obj2->next_node[curr];
+            printf(" -> %d", curr);
+            while (curr != dest)
+            {
+                curr = obj2->next_node[curr];
+                printf(" -> %d", curr);
+            }
+        }
+
+        printf("\nTotal Distance: %lld\n", obj->dist[start] + obj2->dist[via]);
+    }
+}
+
 int main()
 {
     int N,     // number of locations on campus
@@ -330,19 +515,45 @@ int main()
         return 0;
     }
 
-    /* Respond to queries */
+    /* Queries */
+    PriorityQueue *pq = pq_create(2 * M + 1);
+    Dijkstra *dk = dijkstra_create(N);
+    Dijkstra *dk2 = dijkstra_create(N);
+
     for (int i = 0; i < Q; ++i)
     {
         if (fgets(buf, BUFSZ - 1, stdin))
         {
             mode = parse_query(buf, &start, &via, &dest);
+            /* regular navigation */
             if (1 == mode)
+            {
                 dbg(("mode=%d start=%d dest=%d\n", mode, start, dest));
+                dijkstra_reset(dk);
+                pq_reset(pq);
+                dijkstra(dk, pq, g, start, dest);
+                dijkstra_print(dk, start, dest);
+            }
             else if (2 == mode)
+            {
                 dbg(("mode=%d start=%d via=%d dest=%d\n", mode, start, via, dest));
+                dijkstra_reset(dk);
+                pq_reset(pq);
+                dijkstra(dk, pq, g, start, via);
+                pq_reset(pq);
+                dijkstra_reset(dk2);
+                dijkstra(dk2, pq, g, via, dest);
+                dijkstra_print2(dk, dk2, start, via, dest);
+            }
         }
+
+        if (i < Q - 1)
+            printf("\n");
     }
 
+    dijkstra_destroy(dk);
+    dijkstra_destroy(dk2);
+    pq_destroy(pq);
     graph_destroy(g);
     return 0;
 }
