@@ -318,17 +318,35 @@ void dijkstra_destroy(Dijkstra *obj)
     free(obj->dist);
     free(obj->edges);
     free(obj->next_node);
+    free(obj->exit_id);
     free(obj);
 }
 
-void dijkstra(Dijkstra *obj, PriorityQueue *pq, Graph *g, int start, int dest)
+/** @brief Add an exit
+ * @param[in] obj Pointer to the object
+ * @param[in] pq Pointer to priority queue
+ * @param[in] ex exit id
+ * @return None
+ */
+void dijkstra_add_exit(Dijkstra *obj, PriorityQueue *pq, int ex)
 {
-    dijkstra_init(obj, dest);
-    Node n = {0, 0, dest}, curr;
-    pq_push(pq, &n);
+    dbg(("\n"));
+    obj->dist[ex] = 0;
+    obj->exit_id[ex] = ex;
+    obj->edges[ex] = 0;
+    obj->next_node[ex] = ex;
+    Node seed = {.dist = 0, .edges = 0, .u = ex, .v = ex};
+    pq_push(pq, &seed);
+}
+
+void dijkstra(Dijkstra *obj, PriorityQueue *pq, Graph *g)
+{
+    Node curr, n;
+
+    dbg(("\n"));
     while (pq_pop(pq, &curr))
     {
-        if ((obj->dist[curr.u] < curr.dist) || (obj->dist[curr.u] == curr.dist && obj->exit_id[curr.u] < curr.v) || (obj->dist[curr.u] == curr.dist && obj->exit_id[curr.u] == curr.v || obj->edges[curr.u] < curr.edges))
+        if ((obj->dist[curr.u] < curr.dist) || (obj->dist[curr.u] == curr.dist && obj->exit_id[curr.u] < curr.v) || (obj->dist[curr.u] == curr.dist && obj->exit_id[curr.u] == curr.v && obj->edges[curr.u] < curr.edges))
             continue;
 
         for (int e = g->head[curr.u]; e != -1; e = g->next[e])
@@ -341,6 +359,7 @@ void dijkstra(Dijkstra *obj, PriorityQueue *pq, Graph *g, int start, int dest)
             if (new_dist < obj->dist[v])
             {
                 n.dist = obj->dist[v] = new_dist;
+                n.v = obj->exit_id[v] = cand_exit;
                 n.edges = obj->edges[v] = new_edges;
                 obj->next_node[v] = curr.u;
                 n.u = v;
@@ -349,16 +368,59 @@ void dijkstra(Dijkstra *obj, PriorityQueue *pq, Graph *g, int start, int dest)
             else if (new_dist == obj->dist[v] && cand_exit < obj->exit_id[v])
             {
                 n.dist = new_dist;
+                n.v = obj->exit_id[v] = cand_exit;
                 n.edges = obj->edges[v] = new_edges;
                 obj->next_node[v] = curr.u;
                 n.u = v;
                 pq_push(pq, &n);
             }
-            else if (new_dist == obj->dist[v] && cand_exit == obj->exit_id[v] && new_edges == obj->edges[v])
+            else if (new_dist == obj->dist[v] && cand_exit == obj->exit_id[v] && new_edges < obj->edges[v])
+            {
+                n.dist = new_dist;
+                n.v = cand_exit;
+                n.edges = obj->edges[v] = new_edges;
+                obj->next_node[v] = curr.u;
+                n.u = v;
+                pq_push(pq, &n);
+            }
+            else if (new_dist == obj->dist[v] && cand_exit == obj->exit_id[v] && new_edges == obj->edges[v] && curr.u < obj->next_node[v])
             {
                 obj->next_node[v] = curr.u;
             }
         }
+    }
+}
+
+void dijkstra_print(Dijkstra *obj, int start)
+{
+    if (!obj)
+    {
+        err(("Null pointer\n"));
+        return;
+    }
+
+    dbg(("\n"));
+
+    printf("Location %d:\n", start);
+    if (obj->exit_id[start] == INT_MAX)
+    {
+        printf("Nearest Exit: None\n");
+        printf("Path:\nNone\n");
+        printf("Distance: -1\n");
+    }
+    else
+    {
+        printf("Nearest Exit: %d\n", obj->exit_id[start]);
+
+        printf("Path:\n%d", start);
+        int curr = start;
+        while (curr != obj->exit_id[curr])
+        {
+            curr = obj->next_node[curr];
+            printf(" -> %d", curr);
+        }
+
+        printf("\nDistance: %lld\n", obj->dist[start]);
     }
 }
 
@@ -369,14 +431,14 @@ int main()
         K; // number of safe exits
 
     /* Get the number of locations on campus */
-    if (1 != scanf("%d ", &N))
+    if (1 != scanf("%d", &N))
     {
         err(("Wrong input\n"));
         return 0;
     }
 
     /* Get the number of roads */
-    if (1 != scanf("%d ", &M))
+    if (1 != scanf("%d", &M))
     {
         err(("Wrong input\n"));
         return 0;
@@ -388,7 +450,7 @@ int main()
     int idx = 0, fromv, tov, distance;
     for (int i = 0; i < M; ++i)
     {
-        if (3 != scanf("%d%d%d ", &fromv, &tov, &distance))
+        if (3 != scanf("%d%d%d", &fromv, &tov, &distance))
         {
             err(("Wrong input\n"));
             return 0;
@@ -398,6 +460,42 @@ int main()
         graph_add_edge(g, tov, fromv, distance, idx++);
     }
 
+    PriorityQueue *pq = pq_create(2 * M + N + 1);
+    pq_reset(pq);
+    Dijkstra *dk = dijkstra_create(N);
+    dijkstra_reset(dk);
+
+    /* Get safe exits */
+    if (1 != scanf("%d", &K))
+    {
+        err(("Wrong input\n"));
+        return 0;
+    }
+
+    int ex;
+    for (int i = 0; i < K; ++i)
+    {
+        scanf("%d", &ex);
+        if (dk->dist[ex] == 0)
+        {
+            continue;
+        }
+        else
+        {
+            dijkstra_add_exit(dk, pq, ex);
+        }
+    }
+
+    dijkstra(dk, pq, g);
+
+    for (int i = 0; i < N; ++i)
+    {
+        dijkstra_print(dk, i);
+        printf("%s", (i < N - 1) ? "\n" : "");
+    }
+
+    dijkstra_destroy(dk);
+    pq_destroy(pq);
     graph_destroy(g);
     return 0;
 }
