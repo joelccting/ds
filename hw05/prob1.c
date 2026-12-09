@@ -61,6 +61,11 @@ Graph *graph_create(int N, int M)
     return retp;
 }
 
+/**
+ * @brief Free allocated memory
+ * @param[in] obj Pointer to the object
+ * @return None
+ */
 void graph_destroy(Graph *obj)
 {
     if (!obj)
@@ -82,6 +87,7 @@ void graph_destroy(Graph *obj)
  * @param[in] from vertex ID
  * @param[in] to vertex ID
  * @param[in] dist distance of an edge
+ * @return None
  */
 void graph_add_edge(Graph *obj, int from, int to, int dist, int edge)
 {
@@ -150,11 +156,23 @@ void pq_reset(PriorityQueue *obj)
     obj->size = 0;
 }
 
+/**
+ * @brief Compare the priority
+ * @param[in] a Pointer to an object
+ * @param[in] b Pointer to the other object
+ * @return 1 if a < b; 0 otherwise
+ */
 int is_better(Node *a, Node *b)
 {
     return ((a->dist < b->dist) || (a->dist == b->dist && a->edges < b->edges));
 }
 
+/**
+ * @brief Swap two nodes
+ * @param[in] a Pointer to a node
+ * @param[in] b Pointer to the other node
+ * @return None
+ */
 void swap(Node *a, Node *b)
 {
     if (!a || !b)
@@ -167,6 +185,12 @@ void swap(Node *a, Node *b)
     *b = tmp;
 }
 
+/**
+ * @brief Move a node upward
+ * @param[in] obj Pointer to the priority queue
+ * @param[in] idx the start index
+ * @return None
+ */
 static void sift_up(PriorityQueue *obj, int idx)
 {
     if (!obj)
@@ -183,6 +207,12 @@ static void sift_up(PriorityQueue *obj, int idx)
     }
 }
 
+/**
+ * @brief Move a node downward
+ * @param[in] obj Pointer to the priority queue
+ * @param[in] idx the start index
+ * @return None
+ */
 static void sift_down(PriorityQueue *obj, int idx)
 {
     if (!obj)
@@ -212,6 +242,12 @@ static void sift_down(PriorityQueue *obj, int idx)
     }
 }
 
+/**
+ * @brief Add a new node to a priority queue
+ * @param[in] obj Pointer to the priority queue
+ * @param[in] node Pointer to a node
+ * @return None
+ */
 void pq_push(PriorityQueue *obj, Node *node)
 {
     if (!obj || !node)
@@ -304,6 +340,11 @@ typedef struct
     int *next_node;
 } Dijkstra;
 
+/**
+ * @brief Reset
+ * @param[in] obj Pointer to dijstra algorithm
+ * @return None
+ */
 void dijkstra_reset(Dijkstra *obj)
 {
     for (int i = 0; i < obj->capacity; ++i)
@@ -314,6 +355,12 @@ void dijkstra_reset(Dijkstra *obj)
     }
 }
 
+/**
+ * @brief Init
+ * @param[in] obj Pointer to dijstra algorithm
+ * @param[in] dest Destination
+ * @return None
+ */
 void dijkstra_init(Dijkstra *obj, int dest)
 {
     if (!obj)
@@ -333,6 +380,11 @@ void dijkstra_init(Dijkstra *obj, int dest)
     obj->next_node[dest] = dest;
 }
 
+/**
+ * @brief Create the object
+ * @param[in] capacity Capacity of nodes
+ * @return Pointer to the object
+ */
 Dijkstra *dijkstra_create(int capacity)
 {
     Dijkstra *retp = (Dijkstra *)calloc(1, sizeof(Dijkstra));
@@ -347,6 +399,11 @@ Dijkstra *dijkstra_create(int capacity)
     return retp;
 }
 
+/**
+ * @brief Free the allocated memory
+ * @param[in] obj Pointer to the object
+ * @return None
+ */
 void dijkstra_destroy(Dijkstra *obj)
 {
     if (!obj)
@@ -361,6 +418,15 @@ void dijkstra_destroy(Dijkstra *obj)
     free(obj);
 }
 
+/**
+ * @brief dijkstra algorithm
+ * @param[in] obj Pointer to the object
+ * @param[in] pq Pointer to a priority queue
+ * @param[in] g Pointer to a graph
+ * @param[in] start Start vertex
+ * @param[in] dest End vertex
+ * @return None
+ */
 void dijkstra(Dijkstra *obj, PriorityQueue *pq, Graph *g, int start, int dest)
 {
     dijkstra_init(obj, dest);
@@ -404,6 +470,13 @@ void dijkstra(Dijkstra *obj, PriorityQueue *pq, Graph *g, int start, int dest)
     }
 }
 
+/**
+ * @brief print the result for type 1 command
+ * @param[in] obj Pointer to the object
+ * @param[in] start Start vertex
+ * @param[in] dest Destination vertex
+ * @return None
+ */
 void dijkstra_print(Dijkstra *obj, int start, int dest)
 {
     if (!obj)
@@ -430,6 +503,15 @@ void dijkstra_print(Dijkstra *obj, int start, int dest)
     }
 }
 
+/**
+ * @brief print the result for type 2 command
+ * @param[in] obj Pointer to the object
+ * @param[in] obj Pointer to another object
+ * @param[in] start Start vertex
+ * @param[in] via Via vertex
+ * @param[in] dest Destination vertex
+ * @return None
+ */
 void dijkstra_print2(Dijkstra *obj, Dijkstra *obj2, int start, int via, int dest)
 {
     if (!obj || !obj2)
