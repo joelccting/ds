@@ -153,16 +153,16 @@ void merge_pass(int *list, int *sorted, int n, int width)
     }
     else
     {
-        if (0 == is_decending)
-        {
-            for (j = i; j <= n; ++j)
-                sorted[j] = list[j];
-        }
-        else
-        {
+        // if (0 == is_decending)
+        // {
+        //     for (j = i; j <= n; ++j)
+        //         sorted[j] = list[j];
+        // }
+        // else
+        // {
             for (j = i; j <= n; ++j)
                 sorted[j] = list[n + i - j];
-        }
+        // }
     }
 }
 
