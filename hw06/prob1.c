@@ -40,21 +40,48 @@ void sorting_destroy(Sorting *obj)
  */
 void merge_ascending(int *list, int *sorted, int i, int m, int n)
 {
-    int j = m + 1, k = i, t;
-    while (i <= m && j <= n)
-    {
-        if (list[i] <= list[j])
-            sorted[k++] = list[i++];
-        else
-            sorted[k++] = list[j++];
-    }
+    int j, k, pos = i, t;
+    int width = (i == m);
 
-    if (i > m)
-        for (t = j; t <= n; ++t)
-            sorted[k + t - j] = list[t];
+    if (width)
+    {
+        j = i;
+        k = m + 1;
+
+        while (j <= m && k <= n)
+        {
+            if (list[j] <= list[k])
+                sorted[pos++] = list[j++];
+            else
+                sorted[pos++] = list[k++];
+        }
+
+        if (j <= m)
+            for (t = j; t <= m; ++t)
+                sorted[pos++] = list[t];
+        else
+            for (t = k; t <= n; ++t)
+                sorted[pos++] = list[t];
+    }
     else
-        for (t = i; t <= m; ++t)
-            sorted[k + t - i] = list[t];
+    {
+        j = m;
+        k = n;
+        while (j >= i && k >= m + 1)
+        {
+            if (list[j] <= list[k])
+                sorted[pos++] = list[j--];
+            else
+                sorted[pos++] = list[k--];
+        }
+
+        if (j >= i)
+            for (t = j; t >= i; --t)
+                sorted[pos++] = list[t];
+        else
+            for (t = k; t >= m + 1; --t)
+                sorted[pos++] = list[t];
+    }
 }
 
 /**
@@ -62,21 +89,22 @@ void merge_ascending(int *list, int *sorted, int i, int m, int n)
  */
 void merge_descending(int *list, int *sorted, int i, int m, int n)
 {
-    int j = n, k = m - 1, t;
-    while (i <= m && j <= n)
+    int j = m, k = n, pos = i, t;
+    // while (i <= m && j <= n)
+    while (j >= i && k >= m + 1)
     {
-        if (list[i] >= list[j])
-             sorted[k++] = list[i++];
+        if (list[j] >= list[k])
+            sorted[pos++] = list[j--];
         else
-            sorted[k++] = list[j++];
+            sorted[pos++] = list[k--];
     }
 
-    if (i > m)
-        for (t = j; t <= n; ++t)
-            sorted[k + t - j] = list[t];
+    if (j >= i)
+        for (t = j; t >= i; --t)
+            sorted[pos++] = list[t];
     else
-        for (t = i; t <= m; ++t)
-            sorted[k + t - i] = list[t];
+        for (t = k; t >= m + 1; --t)
+            sorted[pos++] = list[t];
 }
 
 void sorting_swap(Sorting *obj)
