@@ -7,6 +7,7 @@ typedef long long LL;
 
 typedef struct
 {
+    int sn;
     int start;
     int end;
     LL importance;
@@ -16,6 +17,7 @@ typedef struct
 {
     Node *d;
     int sz;
+    LL *dp;
 } Surgery;
 
 Surgery *surgery_create(int size)
@@ -23,8 +25,10 @@ Surgery *surgery_create(int size)
     Surgery *retp = (Surgery *)calloc(1, sizeof(Surgery));
     assert(retp);
     retp->sz = size;
-    retp->d = (Node *)calloc(size, sizeof(Node));
+    retp->d = (Node *)calloc(size + 1, sizeof(Node));
     assert(retp->d);
+    retp->dp = (LL *)calloc(size + 1, sizeof(LL));
+    assert(retp->dp);
     return retp;
 }
 
@@ -34,16 +38,18 @@ void surgery_destroy(Surgery *obj)
         return;
     if (obj->d)
         free(obj->d);
+    if (obj->dp)
+        free(obj->dp);
     free(obj);
 }
 
 void surgery_print(Surgery *obj)
 {
     int i;
-    for (i = 0; i < obj->sz; ++i)
+    for (i = 1; i <= obj->sz; ++i)
     {
         Node *p = &obj->d[i];
-        printf("%d, %d, %lld\n", p->start, p->end, p->importance);
+        printf("%d: %d, %d, %lld\n", p->sn, p->start, p->end, p->importance);
     }
 }
 
@@ -59,6 +65,30 @@ int compare(const void *a, const void *b)
     return 0;
 }
 
+/**
+ * @brief find from d[1, 2, ... , idx-1]
+ * @return 0 if fail to find; otherwise if succeed
+ */
+int find_prev(const Node *d, int idx)
+{
+    int lo = 1, hi = idx - 1, mid, ans = 0;
+    while (lo <= hi)
+    {
+        mid = lo + (hi - lo) / 2;
+
+        if (d[mid].end <= d[idx].start)
+        {
+            ans = mid;
+            lo = mid + 1;
+        }
+        else
+        {
+            hi = mid - 1;
+        }
+    }
+    return ans;
+}
+
 int main()
 {
     int n, // the total number of surgeries
@@ -71,14 +101,26 @@ int main()
     }
 
     Surgery *obj = surgery_create(n);
-    for (i = 0; i < n; ++i)
+    for (i = 1; i <= n; ++i)
     {
         Node *p = &obj->d[i];
+        p->sn = i;
         scanf("%d %d %lld", &p->start, &p->end, &p->importance);
     }
 
-    qsort(obj->d, obj->sz, sizeof(Node), compare);
-    surgery_print(obj);
+    qsort(obj->d + 1, obj->sz, sizeof(Node), compare);
+
+    LL *dp = obj->dp;
+    for (i = 1; i <= n; ++i)
+    {
+        int prev = find_prev(obj->d, i);
+        if (dp[i - 1] >= dp[prev] + obj->d[i].importance)
+            dp[i] = dp[i - 1];
+        else
+            dp[i] = dp[prev] + obj->d[i].importance;
+    }
+    // surgery_print(obj);
+    printf("%lld", dp[n]);
     surgery_destroy(obj);
     return 0;
 }
