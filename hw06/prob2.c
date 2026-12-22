@@ -66,7 +66,9 @@ int compare(const void *a, const void *b)
 }
 
 /**
- * @brief find from d[1, 2, ... , idx-1]
+ * @brief find from d[1, 2, ... , idx-1] the previous node whose end time is earlier than the current start time
+ * @param[in] d Pointer to the schedule
+ * @param[in] idx the index of the current node 
  * @return 0 if fail to find; otherwise if succeed
  */
 int find_prev(const Node *d, int idx)
