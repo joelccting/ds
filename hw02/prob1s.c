@@ -31,11 +31,11 @@ static int occ[MAX_HW][MAX_HW];
 static Robot robots[MAX_M];
 
 static const int dr[4] = {-1, 0, 1, 0};
-static const int dc[4] = {0, 1, 0, -1};
+static const int dc[4] = {0, -1, 0, 1};
 
 static void apply_win(Robot *w)
 {
-    w->hp -= w->wins++;
+    w->hp -= ++w->wins;
     if (w->hp <= 0)
     {
         w->state = DIE;
@@ -90,7 +90,7 @@ static void step_robot(Robot *mover)
 
     if (grid[nr][nc] == 'E')
     {
-        mover->state = WIN;
+        mover->state = WIN; occ[old_r][old_c] = 0;
         return;
     }
 
