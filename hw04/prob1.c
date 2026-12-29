@@ -108,7 +108,7 @@ static void swap(Node **a, Node **b)
  * @brief private function. Compare the priority
  * @param[in] a A node
  * @param[in] b The other node
- * @return 1 if a < b; 0 if a == b; -1 if otherwise
+ * @return 1 if a has higher priority than b; 0 otherwise
  */
 static int is_higher_priority(Node *a, Node *b)
 {
@@ -124,8 +124,6 @@ static int is_higher_priority(Node *a, Node *b)
     }
 
     return (a->ch < b->ch);
-
-    return 0;
 }
 
 /**
