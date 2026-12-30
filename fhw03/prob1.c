@@ -1,139 +1,141 @@
 #include <stdio.h>
 #include <stdlib.h>
-#include <string.h>
 
 typedef struct Node
 {
-    int id;
-    int pinned;
+    int val;
     struct Node *next;
 } Node;
 
-static Node *head = NULL;
-static Node *last_pinned = NULL;
-
-static void add_node(int id)
+static Node *make_node(int val)
 {
     Node *n = (Node *)malloc(sizeof(Node));
-    n->id = id;
-    n->pinned = 0;
+    n->val = val;
     n->next = NULL;
-    if (head == NULL)
-    {
-        head = n;
-        return;
-    }
-    Node *cur = head;
-    while (cur->next != NULL)
-    {
-        cur = cur->next;
-    }
-    cur->next = n;
+    return n;
 }
 
-static void find_node(int id, Node **out_cur, Node **out_prev)
+static Node *reverse_list(Node *head)
 {
     Node *prev = NULL;
     Node *cur = head;
-    while (cur != NULL && cur->id != id)
-    {
-        prev = cur;
-        cur = cur->next;
-    }
-    *out_cur = cur;
-    *out_prev = prev;
-}
-
-static void pin_node(int id)
-{
-    Node *cur, *prev;
-    find_node(id, &cur, &prev);
-    if (cur == NULL || cur->pinned)
-        return;
-
-    if (last_pinned == NULL)
-    {
-        if (cur != head)
-        {
-            prev->next = cur->next;
-            head = cur;
-            cur->next = head;
-        }
-        cur->pinned = 1;
-        last_pinned = cur;
-    }
-    else
-    {
-        prev->next = cur->next;
-        cur->next = last_pinned->next;
-        last_pinned->next = cur;
-        cur->pinned = 1;
-    }
-}
-
-static void unpin_node(int id)
-{
-    Node *cur, *prev;
-    find_node(id, &cur, &prev);
-    if (cur == NULL || !cur->pinned)
-        return;
-
-    cur->pinned = 0;
-    if (cur == last_pinned)
-    {
-        return;
-    }
-
-    if (cur == head)
-    {
-        head = cur->next;
-    }
-    else
-    {
-        prev->next = cur->next;
-    }
-    cur->next = last_pinned->next;
-    last_pinned->next = cur;
-}
-
-static void print_list(void)
-{
-    Node *cur = head;
     while (cur != NULL)
     {
-        printf("%d", cur->id);
+        Node *next = cur->next;
+        cur->next = prev;
+        prev = cur;
+        cur = next;
+    }
+    return prev;
+}
+
+/* Stage 1: Move all even nodes before odd nodes, preserving relative order */
+static Node *partition_even_odd(Node *head)
+{
+    Node *even_head = NULL, *even_tail = NULL;
+    Node *odd_head = NULL, *odd_tail = NULL;
+    Node *cur = head;
+
+    while (cur != NULL)
+    {
+        if (cur->val % 2 == 0)
+        {
+            if (even_head == NULL)
+            {
+                even_head = even_tail = cur;
+            }
+            else
+            {
+                even_tail->next = cur;
+                even_tail = cur;
+            }
+        }
+        else
+        {
+            if (odd_head == NULL)
+            {
+                odd_head = odd_tail = cur;
+            }
+            else
+            {
+                odd_tail->next = cur;
+                odd_tail = cur;
+            }
+        }
+        cur = cur->next;
+    }
+
+    if (even_head == NULL)
+        return odd_head;
+    even_tail->next = odd_head;
+    return even_head;
+}
+
+/* Stage 2: Split in half (first half gets the extra node if odd N) and reverse second half */
+static Node *split_and_reverse_second(Node *head)
+{
+    if (head == NULL || head->next == NULL)
+        return NULL;
+    Node *slow = head;
+    Node *fast = head->next;
+    while (fast != NULL && fast->next != NULL)
+    {
+        slow = slow->next;
+        fast = fast->next->next;
+    }
+    Node *second = slow->next;
+    return reverse_list(second);
+}
+
+/* Stage 3: Interleave first half (a) and reversed second half (b) */
+static Node *interleave(Node *a, Node *b)
+{
+    Node *head = a;
+    while (a != NULL && b != NULL)
+    {
+        Node *next_b = b->next;
+        a->next = b;
+        b->next = a->next;
+        a = b->next;
+        b = next_b;
+    }
+    return head;
+}
+
+static void print_list(Node *head)
+{
+    for (Node *cur = head; cur != NULL; cur = cur->next)
+    {
+        printf("%d", cur->val);
         if (cur->next != NULL)
             putchar(' ');
-        cur = cur->next;
     }
     putchar('\n');
 }
 
 int main(void)
 {
-    char op[16];
-    int id;
-    while (scanf("%15s", op) == 1)
+    int n, x;
+    if (scanf("%d", &n) != 1 || n <= 0)
+        return 0;
+
+    Node *head = NULL, *tail = NULL;
+    for (int i = 0; i < n; i++)
     {
-        if (strcmp(op, "ADD") == 0)
+        scanf("%d", &x);
+        Node *node = make_node(x);
+        if (head == NULL)
+            head = tail = node;
+        else
         {
-            scanf("%d", &id);
-            add_node(id);
-        }
-        else if (strcmp(op, "PIN") == 0)
-        {
-            scanf("%d", &id);
-            pin_node(id);
-        }
-        else if (strcmp(op, "UNPIN") == 0)
-        {
-            scanf("%d", &id);
-            unpin_node(id);
-        }
-        else if (strcmp(op, "PRINT") == 0)
-        {
-            print_list();
+            tail->next = node;
+            tail = node;
         }
     }
+
+    head = partition_even_odd(head);
+    Node *second = split_and_reverse_second(head);
+    head = interleave(head, second);
+    print_list(head);
     return 0;
 }
