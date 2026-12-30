@@ -8,7 +8,8 @@
 typedef struct
 {
     int id;
-    int arrival_time;
+    // int arrival_time;
+    long long arrival_time;
     int pages;
 } Job;
 
@@ -216,7 +217,8 @@ int main(void)
         // (5) REASSIGN
         for (int i = 1; i <= M; i++)
         {
-            if (overheat_flag[i])
+            // if (overheat_flag[i])
+            if (overheat_flag[i] && reassign_rem[i] > 0)
             {
                 int dst = choose_printer(cur_time, reassign_rem[i], i);
                 q_push(&printers[dst].q, reassign_job[i], reassign_rem[i]);
@@ -246,6 +248,10 @@ int main(void)
                 p->next_page_time = cur_time + p->speed;
                 printf("Time %d: START Printer %d, Job %d, remaining pages=%d\n",
                        cur_time, i, p->cur_job_id, p->cur_rem);
+            }
+            else if (!p->busy && !p->resting)
+            {
+                p->consec = 0;
             }
         }
     }
